@@ -9,8 +9,20 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - run: gradle assembleDebug
+      - name: Unpack and build
+        run: |
+          for z in *.zip; do
+            if [ -f "$z" ]; then unzip -oq "$z" -d unpacked; fi
+          done
+          f=$(find . -name settings.gradle -print -quit)
+          if [ -z "$f" ]; then
+            echo "Нет проекта: загрузите ttd-autoplay.zip в корень репозитория"
+            ls -R
+            exit 1
+          fi
+          gradle -p "$(dirname "$f")" assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: ttd-autoplay-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: '**/outputs/apk/debug/*.apk'
+          if-no-files-found: error
